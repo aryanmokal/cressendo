@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>GuardianPulse</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            margin: 0;
+            background: #0f172a;
+            font-family: 'Segoe UI';
+            color: white;
+        }
+
+        .container {
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .card {
+            width: 90%;
+            margin: auto;
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        #status {
+            text-align: center;
+            font-size: 24px;
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        canvas {
+            height: 400px !important;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🩺 GuardianPulse Monitor</h1>
+
+    <div class="card">
+        <div id="status">Connecting...</div>
+        <canvas id="chart"></canvas>
+    </div>
+
+</div>
+
+<script>
+let ctx = document.getElementById('chart').getContext('2d');
+
+let chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: [],
+        datasets: [{
+            label: 'Filtered Signal',
+            data: [],
+            borderColor: '#22c55e',
+            borderWidth: 2,
+            tension: 0.3,
+            pointRadius: 0,
+            fill: true,
+            backgroundColor: 'rgba(34,197,94,0.1)'
+        }]
+    },
+    options: {
+        animation: false,
+        responsive: true,
+        scales: {
+            y: {
+                min: -90,
+                max: -30
+            },
+            x: {
+                display: false
+            }
+        },
+        plugins: {
+            legend: { display: false }
+        }
+    }
+});
+
+async function fetchData() {
+    let res = await fetch('/data');
+    let data = await res.json();
+
+    chart.data.labels = data.values.map((_, i) => i);
+    chart.data.datasets[0].data = data.values;
+    chart.update();
+
+    let statusDiv = document.getElementById("status");
+
+    if (data.status === "Normal") {
+        statusDiv.innerHTML = "🟢 NORMAL";
+        statusDiv.style.background = "#16a34a";
+
+    } else if (data.status === "Critical") {
+        statusDiv.innerHTML = "🔴 CRITICAL ALERT";
+        statusDiv.style.background = "#dc2626";
+
+    } else {
+        statusDiv.innerHTML = "🟡 COLLECTING...";
+        statusDiv.style.background = "#f59e0b";
+    }
+}
+
+setInterval(fetchData, 200);
+</script>
+
+</body>
+</html>
